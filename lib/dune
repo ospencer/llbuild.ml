@@ -1,16 +1,18 @@
 (library
  (name llbuild)
  (public_name llbuild)
- (libraries libllbuild.c ctypes ctypes-foreign llbuild_ffi)
- (modules llbuild llbuild_generated)
- (ocamlopt_flags
-  (:standard -w -32))
- (ocamlc_flags
-  (:standard -w -32))
+ (libraries libllbuild.c threads.posix)
  (foreign_stubs
   (language c)
-  (names llbuild_stubs)
+  (names
+   llbuild_runtime
+   llbuild_values
+   llbuild_core
+   llbuild_buildsystem
+   llbuild_ninja
+   llbuild_general)
   (extra_deps
+   llbuild_runtime.h
    ../c/llbuild.h
    ../c/llbuild-defines.h
    ../c/core.h
@@ -19,22 +21,4 @@
    ../c/buildkey.h
    ../c/buildvalue.h
    ../c/ninja.h)
-  (flags :standard "-I" "../c")))
-
-(rule
- (targets llbuild_stubs.c)
- (deps
-  (:gen ../stubgen/generate.exe))
- (action
-  (with-stdout-to
-   %{targets}
-   (run %{gen} c))))
-
-(rule
- (targets llbuild_generated.ml)
- (deps
-  (:gen ../stubgen/generate.exe))
- (action
-  (with-stdout-to
-   %{targets}
-   (run %{gen} ml))))
+  (flags :standard -Wall "-I" "../c")))
