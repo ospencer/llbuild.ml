@@ -1,0 +1,23 @@
+(library
+ (name llbuild_probe)
+ (modules llbuild_probe)
+ (libraries libllbuild.c)
+ (foreign_stubs
+  (language c)
+  (names llbuild_probe_stubs)
+  (include_dirs ../c)
+  (extra_deps ../c/llbuild.h)))
+
+(executable
+ (name main)
+ (modules main)
+ (libraries llbuild_probe)
+ (link_flags
+  (:include link_flags.sexp)))
+
+(rule
+ (targets link_flags.sexp)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run sh %{dep:link-flags.sh} %{ocaml-config:target}))))
