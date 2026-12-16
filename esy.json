@@ -15,7 +15,6 @@
   "dependencies": {
     "ocaml": ">=4.14.0",
     "@opam/dune": ">=3.0.0",
-    "@opam/ctypes": ">=0.21.0",
     "@opam/conf-cmake": "*"
   },
   "resolutions": {
@@ -24,7 +23,7 @@
     "@opam/ocamlfind": "1.9.8"
   },
   "devDependencies": {
-    "@opam/ocaml-lsp-server": "*",
-    "@opam/ocamlformat": "0.27.0"
+    "@opam/ocaml-lsp-server": "1.22.0",
+    "@opam/ocamlformat": "0.28.1"
   }
 }
