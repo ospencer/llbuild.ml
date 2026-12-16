@@ -13,3 +13,5 @@ opam exec -- dune build --root . static-test/main.exe
 file _build/default/static-test/main.exe
 sh static-test/check-linkage.sh fully-static _build/default/static-test/main.exe
 _build/default/static-test/main.exe
+opam exec -- dune test --root . --force
+sh static-test/check-linkage.sh fully-static _build/default/test/test_llbuild.exe

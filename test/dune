@@ -1,3 +1,5 @@
 (test
  (name test_llbuild)
- (libraries llbuild threads.posix unix))
+ (libraries llbuild threads.posix unix)
+ (link_flags
+  (:include ../static-test/link_flags.sexp)))
