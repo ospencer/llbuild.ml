@@ -1,4 +1,4 @@
-(data_only_dirs llbuild)
+(data_only_dirs llbuild sqlite)
 
 (library
  (name libllbuild_c)
@@ -14,9 +14,8 @@
   buildsystem
   db
   buildkey
-  buildvalue))
-
-; Copy headers from the llbuild source tree
+  buildvalue
+  ninja))
 
 (rule
  (targets
@@ -29,7 +28,8 @@
   buildvalue.h
   ninja.h)
  (deps
-  (source_tree llbuild/products/libllbuild/include/llbuild))
+  (source_tree llbuild/products/libllbuild/include/llbuild)
+  patches/mingw-buildsystem-handle-types.patch)
  (action
   (progn
    (copy llbuild/products/libllbuild/include/llbuild/llbuild.h llbuild.h)
@@ -37,114 +37,47 @@
     llbuild/products/libllbuild/include/llbuild/llbuild-defines.h
     llbuild-defines.h)
    (copy llbuild/products/libllbuild/include/llbuild/core.h core.h)
-   (copy
-    llbuild/products/libllbuild/include/llbuild/buildsystem.h
-    buildsystem.h)
    (copy llbuild/products/libllbuild/include/llbuild/db.h db.h)
    (copy llbuild/products/libllbuild/include/llbuild/buildkey.h buildkey.h)
    (copy
     llbuild/products/libllbuild/include/llbuild/buildvalue.h
     buildvalue.h)
-   (copy llbuild/products/libllbuild/include/llbuild/ninja.h ninja.h))))
-
-; Build llbuild via CMake and produce a combined static archive.
-; We build static libraries and merge them into one archive so dune
-; can link against a single (foreign_archives llbuild_combined).
-;
-; The merge script auto-detects macOS (libtool) vs Linux (ar -M).
-; It also includes vendored SQLite3 if CMake fetched it.
+   (copy llbuild/products/libllbuild/include/llbuild/ninja.h ninja.h)
+   (copy
+    llbuild/products/libllbuild/include/llbuild/buildsystem.h
+    buildsystem.h)
+   (run
+    patch
+    -s
+    buildsystem.h
+    -i
+    patches/mingw-buildsystem-handle-types.patch))))
 
 (rule
- (targets libllbuild_combined.a dllllbuild_combined%{ext_dll})
+ (targets libllbuild_combined.a)
  (deps
-  (source_tree llbuild))
- (locks llbuild-build)
- (enabled_if
-  (or
-   (= %{system} macosx)
-   (and
-    (<> %{system} win64)
-    (<> %{system} mingw64))))
+  build-llbuild.sh
+  (source_tree llbuild)
+  (source_tree sqlite)
+  sqlite-cmake/CMakeLists.txt
+  (glob_files patches/*.patch))
  (action
   (no-infer
-   (bash
-    "set -e && cmake -S llbuild -B llbuild/_build -G 'Unix Makefiles' -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_FLAGS=-w -DCMAKE_CXX_FLAGS=-w && cmake --build llbuild/_build --config Release --target llbuild -- -j 4 && ARCHIVES='llbuild/_build/lib/libllbuild.a llbuild/_build/lib/libllbuildCore.a llbuild/_build/lib/libllbuildBuildSystem.a llbuild/_build/lib/libllbuildBasic.a llbuild/_build/lib/libllbuildNinja.a llbuild/_build/lib/libllvmSupport.a llbuild/_build/lib/libllvmDemangle.a' && for f in llbuild/_build/lib/libSQLite3.a llbuild/_build/lib/libsqlite3.a; do if [ -f $f ]; then ARCHIVES=\"$ARCHIVES $f\"; fi; done && if [ $(uname) = Darwin ]; then libtool -static -o libllbuild_combined.a $ARCHIVES; else (printf 'CREATE libllbuild_combined.a\\n'; for a in $ARCHIVES; do printf 'ADDLIB %s\\n' $a; done; printf 'SAVE\\nEND\\n') | ar -M && ranlib libllbuild_combined.a; fi && touch dllllbuild_combined%{ext_dll}"))))
-
-; Windows (mingw64)
-
-(rule
- (targets libllbuild_combined.a dllllbuild_combined%{ext_dll})
- (deps
-  (source_tree llbuild))
- (locks llbuild-build)
- (enabled_if
-  (or
-   (= %{system} win64)
-   (= %{system} mingw64)))
- (action
-  (no-infer
-   (progn
-    (bash
-     "sed -i '/-Wbool-conversion\\|-Wconstant-conversion\\|-Wdocumentation\\|-Wmost\\|-Wnewline-eof\\|-Wenum-conversion\\|-Wint-conversion/d' llbuild/CMakeLists.txt && sed -i '/#include <new>/a #include <unistd.h>' llbuild/lib/llvm/Support/ErrorHandling.cpp && sed -i 's|#include \"Windows/WindowsSupport.h\"|#include \"WindowsSupport.h\"|' llbuild/lib/llvm/Support/Windows/Threading.inc && sed -i '/template<> struct ::llvm::DenseMapInfo<DBKeyID>/,/^};[[:space:]]*$/ { s|template<> struct ::llvm::DenseMapInfo<DBKeyID>|namespace llvm { template<> struct DenseMapInfo<DBKeyID>|; s|^};[[:space:]]*$|}; }|; }' llbuild/lib/Core/SQLiteBuildDB.cpp && sed -i 's|#ifdef _MSC_VER|#if defined(_WIN32)|' llbuild/products/libllbuild/include/llbuild/buildsystem.h")
-    (run
-     cmake
-     -S
-     llbuild
-     -B
-     llbuild/_build
-     -G
-     Ninja
-     -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON
-     -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc
-     -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
-     -DCMAKE_SYSTEM_NAME=Windows
-     -DBUILD_SHARED_LIBS=OFF
-     -DBUILD_TESTING=OFF
-     -DCMAKE_BUILD_TYPE=Release
-     -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-     "-DCMAKE_C_FLAGS=-w -D_Nonnull= -D_Nullable="
-     "-DCMAKE_CXX_FLAGS=-w -fpermissive -D_Nonnull= -D_Nullable=")
-    (run
-     cmake
-     --build
-     llbuild/_build
-     --config
-     Release
-     --target
-     llbuild
-     --
-     -j
-     4)
-    (bash
-     "ARCHIVES='llbuild/_build/lib/libllbuild.a llbuild/_build/lib/libllbuildCore.a llbuild/_build/lib/libllbuildBuildSystem.a llbuild/_build/lib/libllbuildBasic.a llbuild/_build/lib/libllbuildNinja.a llbuild/_build/lib/libllvmSupport.a llbuild/_build/lib/libllvmDemangle.a'; for f in llbuild/_build/lib/libSQLite3.a llbuild/_build/lib/libsqlite3.a; do if [ -f $f ]; then ARCHIVES=\"$ARCHIVES $f\"; fi; done; (printf 'CREATE libllbuild_combined.a\\n'; for a in $ARCHIVES; do printf 'ADDLIB %s\\n' $a; done; printf 'SAVE\\nEND\\n') | ar -M && ranlib libllbuild_combined.a")
-    (bash "touch dllllbuild_combined%{ext_dll}")))))
-
-; Platform-specific link flags
+   (run
+    sh
+    build-llbuild.sh
+    %{ocaml-config:c_compiler}
+    %{ocaml-config:system}
+    %{ocaml-config:architecture}
+    libllbuild_combined.a))))
 
 (rule
  (targets c_library_flags.sexp)
- (enabled_if
-  (= %{system} macosx))
  (action
-  (write-file %{targets} "(-lc++ -lcurses)")))
-
-(rule
- (targets c_library_flags.sexp)
- (enabled_if
-  (and
-   (<> %{system} macosx)
-   (<> %{system} win64)
-   (<> %{system} mingw64)))
- (action
-  (write-file %{targets} "(-lstdc++ -lpthread -lcurses)")))
-
-(rule
- (targets c_library_flags.sexp)
- (enabled_if
-  (or
-   (= %{system} win64)
-   (= %{system} mingw64)))
- (action
-  (write-file
+  (with-stdout-to
    %{targets}
-   "(-lstdc++ -lpthread -lshlwapi -lole32 -luuid -lshell32)")))
+   (run
+    sh
+    %{dep:library-flags.sh}
+    %{ocaml-config:system}
+    %{env:LIBLLBUILD_STATIC_CXX_RUNTIME=false}))))

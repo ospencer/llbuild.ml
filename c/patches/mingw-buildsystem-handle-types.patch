@@ -1,0 +1,20 @@
+--- a/products/libllbuild/include/llbuild/buildsystem.h
++++ b/products/libllbuild/include/llbuild/buildsystem.h
+@@ -27,7 +27,7 @@
+ #include <stdbool.h>
+ #include <stdint.h>
+ 
+-#ifdef _MSC_VER
++#ifdef _WIN32
+ // Ignore the conflicting min/max defined in windows.h
+ #define NOMINMAX
+ #define WIN32_LEAN_AND_MEAN
+@@ -43,7 +43,7 @@
+ #include <unistd.h>
+ typedef pid_t llbuild_pid_t;
+ typedef int FD;
+-#endif // _MSC_VER
++#endif // _WIN32
+ 
+ /// @name File System Behaviors
+ /// @{

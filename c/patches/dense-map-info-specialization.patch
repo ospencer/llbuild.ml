@@ -1,0 +1,20 @@
+--- a/lib/Core/SQLiteBuildDB.cpp
++++ b/lib/Core/SQLiteBuildDB.cpp
+@@ -43,7 +43,8 @@
+ };
+ 
+ // Provide DenseMapInfo for DBKeyID.
+-template<> struct ::llvm::DenseMapInfo<DBKeyID> {
++namespace llvm {
++template<> struct DenseMapInfo<DBKeyID> {
+   static inline DBKeyID getEmptyKey() { return DBKeyID(~0ULL); }
+   static inline DBKeyID getTombstoneKey() { return DBKeyID(~0ULL - 1ULL); }
+   static unsigned getHashValue(const DBKeyID& Val) {
+@@ -53,6 +54,7 @@
+     return LHS.value == RHS.value;
+   }
+ };
++}
+ 
+ // Helper macro checking and returning error messages for failed SQLite calls
+ #define checkSQLiteResultOKReturnFalse(result) \

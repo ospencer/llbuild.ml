@@ -1,0 +1,11 @@
+--- a/lib/Basic/Subprocess.cpp
++++ b/lib/Basic/Subprocess.cpp
+@@ -371,7 +371,7 @@
+     return posix_spawn_file_actions_addchdir_np(file_actions, path);
+   }
+   return ENOSYS;
+-#elif defined(__GLIBC__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__ANDROID__) || defined(__musl__)
++#elif defined(__GLIBC__) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__ANDROID__) || defined(__linux__)
+   // Pre-standard posix_spawn_file_actions_addchdir_np version available in:
+   //  - Solaris 11.3 (October 2015)
+   //  - Glibc 2.29 (February 2019)
