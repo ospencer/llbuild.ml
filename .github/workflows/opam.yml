@@ -21,9 +21,15 @@ jobs:
       fail-fast: false
       matrix:
         os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - macos-26-intel
           - windows-latest
         ocaml-compiler: ["5.5"]
         include:
+          - os: ubuntu-latest
+            ocaml-compiler: "4.14"
           - os: windows-latest
             ocaml-compiler: "4.14"
 
@@ -100,7 +106,6 @@ jobs:
 
   alpine:
     name: Static musl build (${{ matrix.os }}, ${{ matrix.ocaml-compiler }})
-    if: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
