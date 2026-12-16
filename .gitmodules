@@ -1,3 +1,6 @@
 [submodule "c/llbuild"]
 	path = c/llbuild
 	url = https://github.com/swiftlang/swift-llbuild.git
+[submodule "c/sqlite"]
+	path = c/sqlite
+	url = https://github.com/swiftlang/swift-toolchain-sqlite.git
