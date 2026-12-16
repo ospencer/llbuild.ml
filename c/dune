@@ -19,6 +19,7 @@
 
 (rule
  (targets
+  libllbuild_combined.a
   llbuild.h
   llbuild-defines.h
   core.h
@@ -27,34 +28,6 @@
   buildkey.h
   buildvalue.h
   ninja.h)
- (deps
-  (source_tree llbuild/products/libllbuild/include/llbuild)
-  patches/mingw-buildsystem-handle-types.patch)
- (action
-  (progn
-   (copy llbuild/products/libllbuild/include/llbuild/llbuild.h llbuild.h)
-   (copy
-    llbuild/products/libllbuild/include/llbuild/llbuild-defines.h
-    llbuild-defines.h)
-   (copy llbuild/products/libllbuild/include/llbuild/core.h core.h)
-   (copy llbuild/products/libllbuild/include/llbuild/db.h db.h)
-   (copy llbuild/products/libllbuild/include/llbuild/buildkey.h buildkey.h)
-   (copy
-    llbuild/products/libllbuild/include/llbuild/buildvalue.h
-    buildvalue.h)
-   (copy llbuild/products/libllbuild/include/llbuild/ninja.h ninja.h)
-   (copy
-    llbuild/products/libllbuild/include/llbuild/buildsystem.h
-    buildsystem.h)
-   (run
-    patch
-    -s
-    buildsystem.h
-    -i
-    patches/mingw-buildsystem-handle-types.patch))))
-
-(rule
- (targets libllbuild_combined.a)
  (deps
   build-llbuild.sh
   (source_tree llbuild)

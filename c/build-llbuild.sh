@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds libllbuild and its dependencies as static archives with the C
-# compiler OCaml was configured with, then merges them into one archive.
+# compiler OCaml was configured with, then merges them into one archive and
+# copies the patched public headers next to it.
 #
 # usage: build-llbuild.sh <c-compiler> <system> <architecture> <output-archive>
 #
@@ -55,6 +56,11 @@ copy_and_patch_sources() {
   rm -rf "$work_directory"
   mkdir -p "$work_directory"
   cp -R llbuild "$source_directory"
+  # a Windows checkout with core.autocrlf would otherwise reject every patch
+  for patched_file in $(sed -n 's|^+++ b/||p' patches/*.patch); do
+    tr -d '\r' < "$source_directory/$patched_file" > "$source_directory/$patched_file.lf"
+    mv "$source_directory/$patched_file.lf" "$source_directory/$patched_file"
+  done
   for patch_file in patches/*.patch; do
     patch -p1 -d "$source_directory" -i "$PWD/$patch_file"
   done
@@ -124,7 +130,14 @@ merge_archives() {
   fi
 }
 
+copy_public_headers() {
+  for header in llbuild llbuild-defines core buildsystem db buildkey buildvalue ninja; do
+    cp "$source_directory/products/libllbuild/include/llbuild/$header.h" .
+  done
+}
+
 copy_and_patch_sources
 configure
 build
 merge_archives
+copy_public_headers
