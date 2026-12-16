@@ -58,7 +58,7 @@ jobs:
           $setup = Join-Path $env:RUNNER_TEMP "setup-x86_64.exe"
           Invoke-WebRequest https://cygwin.com/setup-x86_64.exe -OutFile $setup
           $cygwin = "C:\.opam\.cygwin"
-          $arguments = "--root $cygwin\root --local-package-dir $cygwin\cache --quiet-mode --no-shortcuts --no-startmenu --no-desktop --no-admin --no-version-check --no-write-registry --packages ninja --site https://mirrors.kernel.org/sourceware/cygwin/"
+          $arguments = "--root $cygwin\root --local-package-dir $cygwin\cache --quiet-mode --no-shortcuts --no-startmenu --no-desktop --no-admin --no-version-check --no-write-registry --packages ninja --site https://cygwin.mirror.constant.com/"
           $process = Start-Process $setup -ArgumentList $arguments -Wait -NoNewWindow -PassThru
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
           if (-not (Test-Path "$cygwin\root\bin\ninja.exe")) { throw "ninja.exe was not installed" }
