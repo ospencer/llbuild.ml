@@ -42,6 +42,15 @@ cxx_compiler_for() {
   esac
 }
 
+# cmake on Windows is a native program that cannot read Cygwin paths
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
 job_count() {
   if [ -n "${CMAKE_BUILD_PARALLEL_LEVEL:-}" ]; then
     printf '%s\n' "$CMAKE_BUILD_PARALLEL_LEVEL"
@@ -80,8 +89,8 @@ configure() {
     "-DCMAKE_CXX_FLAGS=-w $compiler_flags -DLLBUILD_NO_TERMINFO -D_Nonnull= -D_Nullable=" \
     -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON \
     -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
-    "-DFETCHCONTENT_SOURCE_DIR_SQLITE=$PWD/sqlite-cmake" \
-    "-DSQLITE_SOURCE_DIR=$PWD/sqlite"
+    "-DFETCHCONTENT_SOURCE_DIR_SQLITE=$(native_path "$PWD/sqlite-cmake")" \
+    "-DSQLITE_SOURCE_DIR=$(native_path "$PWD/sqlite")"
   case $system in
     macosx)
       case $architecture in
