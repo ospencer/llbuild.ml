@@ -70,8 +70,13 @@ copy_and_patch_sources() {
     tr -d '\r' < "$source_directory/$patched_file" > "$source_directory/$patched_file.lf"
     mv "$source_directory/$patched_file.lf" "$source_directory/$patched_file"
   done
+  patch_program=patch
+  # strawberry perl's patch 2.5.9 precedes cygwin's on windows runners and cannot apply these
+  if [ -x /usr/bin/patch ]; then
+    patch_program=/usr/bin/patch
+  fi
   for patch_file in patches/*.patch; do
-    patch -p1 -d "$source_directory" < "$patch_file"
+    "$patch_program" -p1 -d "$source_directory" < "$patch_file"
   done
 }
 
