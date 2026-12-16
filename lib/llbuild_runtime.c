@@ -65,8 +65,7 @@ void llbuild_leave_callback(owner *owner, callback_entry entry) {
       caml_c_thread_unregister();
     break;
   }
-  // llbuild can call back into OCaml while cancelling, so only cancel once
-  // this thread no longer holds the runtime
+  // llbuild calls back into OCaml while cancelling
   if (owner != NULL)
     run_pending_cancel(owner);
 }

@@ -104,11 +104,6 @@ typedef struct {
   llb_buildsystem_command_t *handle;
 } command_context;
 
-/*
- * The state behind a Command_interface.t, shared with the Completion.t of a
- * detached command. It outlives the callback that created it for as long as
- * OCaml holds either value, but only answers while valid is set.
- */
 typedef struct {
   build_system *system;
   llb_task_interface_t task_interface;
@@ -1029,8 +1024,7 @@ static void command_execute_detached(
     execute_detached_in_runtime(command_context, command, interface);
     llbuild_leave_callback(&system->owner, entry);
   }
-  // completing takes llbuild locks that a cancelling thread holds while it
-  // waits for the runtime, so a command that raised completes out here
+  // a cancelling thread holds llbuild's locks while it waits for the runtime
   if (llbuild_owner_has_failed(&system->owner) &&
       !atomic_exchange(&interface->completed, true))
     complete_detached(interface, llb_buildsystem_command_result_failed, NULL);
@@ -1868,8 +1862,7 @@ CAMLprim value llbuild_build_system_build_node(value block, value node) {
 
 CAMLprim value llbuild_build_system_cancel(value block) {
   build_system *system = live_system(block);
-  // cancelling during initialization would deadlock inside llbuild, which
-  // holds its state lock while it calls the description and tool callbacks
+  // llbuild holds its state lock during initialization, so cancelling there deadlocks
   if (!atomic_load(&system->owner.cancellable))
     return Val_unit;
   runtime_state previous = llbuild_release_runtime();

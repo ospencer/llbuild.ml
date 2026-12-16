@@ -3,14 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/*
- * Values cross the engine framed by one leading byte: 0 for a value an OCaml
- * task produced, 1 for a placeholder completed on behalf of a task whose
- * callbacks were skipped or raised. The core C API has no way to cancel a
- * build, so after an exception the remaining tasks complete with the
- * placeholder, and is_result_valid rejects it so that a database never keeps
- * one as up to date.
- */
+// the core C API cannot cancel, so tasks after an exception complete with a placeholder
 enum { FRAME_VALUE = 0, FRAME_PLACEHOLDER = 1 };
 
 enum { DELEGATE_LOOKUP_RULE, DELEGATE_ERROR, DELEGATE_CYCLE_DETECTED };
