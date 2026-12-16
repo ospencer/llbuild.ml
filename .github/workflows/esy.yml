@@ -9,18 +9,27 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
   cancel-in-progress: true
 
+env:
+  ESY__PREFIX: ${{ github.workspace }}/.esy/
+
 jobs:
   build:
-    name: Build and test
+    name: Build and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - macos-15-intel
+          - windows-latest
 
     steps:
       - name: Setup node.js
-        uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           check-latest: true
@@ -30,24 +39,14 @@ jobs:
           npm i -g esy@0.9.2
           npm i -g shx
 
-      - name: Install build tools (macOS)
-        if: matrix.os == 'macos-latest'
-        run: brew install cmake libffi pkg-config
-
-      - name: Install cmake and pkg-config (Windows)
-        if: matrix.os == 'windows-latest'
-        run: |
-          choco install cmake --installargs 'ADD_CMAKE_TO_PATH=System'
-          choco install pkgconfiglite
-
       - name: Enable git symlinks (Windows)
         if: runner.os == 'Windows'
         run: git config --global core.symlinks true
 
       - name: Checkout project
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: "recursive"
+          submodules: recursive
 
       - name: Install local dependencies
         run: |
@@ -55,10 +54,10 @@ jobs:
 
       - name: Esy cache
         id: esy-cache
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: _export
-          key: ${{ runner.os }}-esy-${{ hashFiles('esy.lock/index.json') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-esy-${{ hashFiles('esy.lock/index.json') }}
 
       - name: Import esy cache
         if: steps.esy-cache.outputs.cache-hit == 'true'
@@ -92,6 +91,13 @@ jobs:
       - name: Run tests
         run: |
           esy test
+
+      - name: Check linked libraries
+        if: runner.os != 'Linux'
+        run: |
+          esy b dune build static-test/main.exe
+          esy b ./_build/default/static-test/main.exe
+          esy b sh static-test/check-linkage.sh system-libraries _build/default/static-test/main.exe
 
       - name: Check format
         if: matrix.os == 'ubuntu-latest'

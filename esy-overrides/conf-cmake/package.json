@@ -1,8 +1,0 @@
-{
-  "name": "conf-cmake",
-  "version": "0.0.0",
-  "esy": {
-    "buildsInSource": true,
-    "build": "sh build.sh"
-  }
-}
