@@ -13,12 +13,8 @@ build: [
 ]
 depends: [
   "conf-cmake" {build}
+  "conf-g++" {build}
   "dune" {>= "3.0.0"}
-  "dune-configurator" {>= "3.0.0"}
   "ocaml" {>= "4.14"}
-]
-depexts: [
-  ["clang" "libncurses-dev"] {os-family = "debian"}
-  ["clang" "ncurses-devel"] {os-family = "fedora"}
 ]
 x-maintenance-intent: ["(latest)"]
