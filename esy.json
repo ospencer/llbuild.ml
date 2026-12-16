@@ -20,7 +20,8 @@
   },
   "resolutions": {
     "ocaml": "5.3.0",
-    "@opam/conf-cmake": "grain-lang/cmake:esy.json#033cab656dc71a6488b3c1ca6ea45099f794bd03"
+    "@opam/conf-cmake": "grain-lang/cmake:esy.json#033cab656dc71a6488b3c1ca6ea45099f794bd03",
+    "@opam/ocamlfind": "1.9.8"
   },
   "devDependencies": {
     "@opam/ocaml-lsp-server": "*",
