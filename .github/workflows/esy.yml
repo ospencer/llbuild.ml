@@ -50,9 +50,9 @@ jobs:
         run: |
           esy install
 
-      - name: Esy cache
+      - name: Restore esy cache
         id: esy-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: _export
           key: ${{ runner.os }}-${{ runner.arch }}-esy-${{ hashFiles('esy.lock/index.json') }}
@@ -68,14 +68,26 @@ jobs:
         run: |
           esy build-dependencies
 
-      - name: Build project
-        run: |
-          esy build
-
-      - name: Build esy cache
+      - name: Export esy cache
         if: steps.esy-cache.outputs.cache-hit != 'true'
         run: |
           esy export-dependencies
+
+      - name: Save esy cache
+        if: steps.esy-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: _export
+          key: ${{ steps.esy-cache.outputs.cache-primary-key }}
+
+      - name: Remove esy cache export
+        if: steps.esy-cache.outputs.cache-hit != 'true'
+        run: |
+          shx rm -rf _export
+
+      - name: Build project
+        run: |
+          esy build
 
       - name: Run tests
         run: |
