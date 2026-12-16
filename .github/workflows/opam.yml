@@ -15,6 +15,7 @@ jobs:
   build:
     name: Build and test (${{ matrix.os }}, ${{ matrix.ocaml-compiler }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
@@ -91,6 +92,7 @@ jobs:
   alpine:
     name: Static musl build (${{ matrix.os }}, ${{ matrix.ocaml-compiler }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
 
     strategy:
       fail-fast: false
