@@ -4,7 +4,7 @@ OCaml bindings for [llbuild](https://github.com/swiftlang/swift-llbuild), a low-
 
 ## Overview
 
-llbuild.ml provides a typed OCaml interface to llbuild's C API via [ctypes](https://github.com/yallop/ocaml-ctypes).
+llbuild.ml binds llbuild's C API (API version 22) through hand-written C stubs. Callbacks may arrive on any of llbuild's threads; the stubs register those threads with the OCaml runtime and take the runtime lock around every callback, and every blocking call releases the runtime lock so other OCaml threads keep running. An exception raised by a callback stops the build and is re-raised by the call that started it.
 
 ### Supported platforms
 
@@ -12,58 +12,85 @@ llbuild.ml provides a typed OCaml interface to llbuild's C API via [ctypes](http
 - Linux
 - Windows (mingw64)
 
-
 ### Build requirements
 
 - OCaml >= 4.14
 - CMake
 - Clang (macOS/Linux) or MinGW (Windows)
-- libffi
 - ncurses (macOS/Linux)
 
 ## Usage
 
+The core engine computes string values for string keys, rebuilding only what changed when given a database:
+
 ```ocaml
 open Llbuild
 
+let lookup_rule = function
+  | "greeting" ->
+      Engine.Rule.make (fun () ->
+          Engine.Task.make (fun task ->
+              Engine.Task_interface.complete task "hello"))
+  | key ->
+      Engine.Rule.make (fun () ->
+          let greeting = ref "" in
+          Engine.Task.make
+            ~start:(fun task ->
+              Engine.Task_interface.request task ~key:"greeting" ~input_id:0)
+            ~provide_value:(fun _ ~input_id:_ value -> greeting := value)
+            (fun task ->
+              Engine.Task_interface.complete task (!greeting ^ ", " ^ key)))
+
 let () =
-  let engine =
-    Engine.create
-      {
-        lookup_rule =
-          (fun key ->
-            {
-              start = (fun ti -> Engine.Task_interface.request_input ti "dep" 1);
-              provide_value = (fun _ti ~input_id:_ _value -> ());
-              inputs_available =
-                (fun ti ->
-                  Engine.Task_interface.complete ti "result" ~force_change:false);
-            });
-        error = (fun msg -> Printf.eprintf "error: %s\n" msg);
-        cycle_detected = (fun _keys -> ());
-      }
+  Engine.with_engine lookup_rule (fun engine ->
+      match Engine.build engine "world" with
+      | Ok value -> print_endline value
+      | Error { errors; _ } -> List.iter prerr_endline errors)
+```
+
+The build system runs commands over files. A description can be built in memory, and commands can be implemented in OCaml:
+
+```ocaml
+open Llbuild
+
+let tool =
+  Build_system.Tool.make (fun _name ->
+      Some
+        (Build_system.External_command.make
+           (Blocking
+              (fun command _interface ->
+                print_endline (Build_system.Command.name command);
+                Build_system.Execution_result.succeeded))))
+
+let () =
+  let delegate =
+    {
+      Build_system.default_delegate with
+      lookup_tool = (function "ocaml" -> Some tool | _ -> None);
+    }
   in
-  let result = Engine.build engine "my-key" in
-  Printf.printf "Build result: %s\n" result;
-  Engine.destroy engine
+  let populate description =
+    let open Build_system.Description in
+    ignore (add_command description ~name:"hello" ~tool:"ocaml"
+              ~outputs:[ "<hello>" ] ());
+    add_target description ~name:"all" ~nodes:[ "<hello>" ]
+  in
+  Build_system.with_build_system
+    (Build_system.create ~database_path:"build.db" ~delegate populate)
+    (fun system -> ignore (Build_system.build ~target:"all" system))
 ```
 
 ## API
 
-The binding covers the following modules:
-
-- **`Llbuild.Engine`** — Core build engine with rule lookup delegates, task interfaces for requesting inputs and completing tasks, and database-backed incremental builds
-- **`Llbuild.Build_key`** — Typed build keys (commands, custom tasks, nodes, directories, targets, stats)
-- **`Llbuild.Build_value`** — Build result values with constructors for each outcome kind
-- **`Llbuild.Database`** — Direct database access with epoch tracking
-- **`Llbuild.Quality_of_service`** — Thread QoS configuration
-- **`Llbuild.Tracing`** — Enable/disable build tracing
-- **`Llbuild.Diagnostic_kind`** — Note, warning, and error diagnostics
-- **`Llbuild.Data`** — Opaque byte buffer type used throughout the API
+- `Llbuild.Engine`: the core engine, with rules, tasks and database-backed incremental builds
+- `Llbuild.Build_system`: the build system, with in-memory descriptions, custom tools and commands, process spawning, a pluggable file system, and cancellation
+- `Llbuild.Build_key` and `Llbuild.Build_value`: the build system's keys and values
+- `Llbuild.Database`: read access to a build database
+- `Llbuild.Ninja`: a Ninja manifest loader
+- `Llbuild.Quality_of_service` and `Llbuild.Tracing`
 
 ## Testing
 
 ```sh
 esy test
 ```
-
