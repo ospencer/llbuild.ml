@@ -1916,42 +1916,47 @@ CAMLprim value llbuild_command_verbose_description(value command) {
 CAMLprim value llbuild_command_interface_request(value block, value key,
                                                  value input_id,
                                                  value single_use) {
+  CAMLparam1(block);
   command_interface *interface = valid_interface(block);
   llb_build_key_t *c_key = llbuild_c_build_key_of_caml(key);
-  runtime_state previous = llbuild_runtime_state_enter_held();
-  if (Bool_val(single_use))
+  uintptr_t c_input_id = (uintptr_t)Long_val(input_id);
+  bool is_single_use = Bool_val(single_use);
+  runtime_state previous = llbuild_release_runtime();
+  if (is_single_use)
     llb_buildsystem_command_interface_task_needs_single_use_input(
-        interface->task_interface, c_key, (uintptr_t)Long_val(input_id));
+        interface->task_interface, c_key, c_input_id);
   else
     llb_buildsystem_command_interface_task_needs_input(
-        interface->task_interface, c_key, (uintptr_t)Long_val(input_id));
-  llbuild_runtime_state_restore(previous);
+        interface->task_interface, c_key, c_input_id);
+  llbuild_reacquire_runtime(previous);
   llb_build_key_destroy(c_key);
-  return Val_unit;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value llbuild_command_interface_discovered_dependency(value block,
                                                                value key) {
+  CAMLparam1(block);
   command_interface *interface = valid_interface(block);
   llb_build_key_t *c_key = llbuild_c_build_key_of_caml(key);
-  runtime_state previous = llbuild_runtime_state_enter_held();
+  runtime_state previous = llbuild_release_runtime();
   llb_buildsystem_command_interface_task_discovered_dependency(
       interface->task_interface, c_key);
-  llbuild_runtime_state_restore(previous);
+  llbuild_reacquire_runtime(previous);
   llb_build_key_destroy(c_key);
-  return Val_unit;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value llbuild_command_interface_file_info(value block, value path) {
+  CAMLparam1(block);
   command_interface *interface = valid_interface(block);
   char *c_path = llbuild_c_string_copy(path);
-  runtime_state previous = llbuild_runtime_state_enter_held();
+  runtime_state previous = llbuild_release_runtime();
   llb_build_value_file_info_t info =
       llb_buildsystem_command_interface_get_file_info(
           interface->build_interface, c_path);
-  llbuild_runtime_state_restore(previous);
+  llbuild_reacquire_runtime(previous);
   free(c_path);
-  return llbuild_ocaml_file_info_of_build_value(info);
+  CAMLreturn(llbuild_ocaml_file_info_of_build_value(info));
 }
 
 typedef struct {
