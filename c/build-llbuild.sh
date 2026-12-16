@@ -128,7 +128,7 @@ merge_archives() {
   if [ "$system" = macosx ]; then
     libtool -static -o "$output_archive" $archives
   else
-    archiver=$(sed -n 's/^CMAKE_AR:FILEPATH=//p' "$build_directory/CMakeCache.txt")
+    archiver=$(sed -n 's/^CMAKE_AR:FILEPATH=//p' "$build_directory/CMakeCache.txt" | tr -d '\r')
     {
       printf 'CREATE %s\n' "$output_archive"
       for archive in $archives; do
