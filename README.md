@@ -8,16 +8,28 @@ llbuild.ml binds llbuild's C API (API version 22) through hand-written C stubs. 
 
 ### Supported platforms
 
-- macOS
-- Linux
-- Windows (mingw64)
+- Linux (x86_64, arm64), glibc or musl
+- macOS (x86_64, arm64)
+- Windows (x86_64, MinGW)
+
+OCaml has no native Windows arm64 backend, so Windows arm64 is not supported.
 
 ### Build requirements
 
 - OCaml >= 4.14
-- CMake
-- Clang (macOS/Linux) or MinGW (Windows)
-- ncurses (macOS/Linux)
+- CMake >= 3.29 (Ubuntu 24.04's packaged CMake is too old)
+- A C and C++ compiler matching the one OCaml was configured with
+
+llbuild and its vendored SQLite are built from the git submodules, with no network access during the build. Clone with `--recursive`.
+
+### Static linking
+
+libllbuild is always linked into your program as a static archive. What else ends up dynamic depends on the platform:
+
+- **Linux (musl):** link fully statically with `-ccopt -static -ccopt -no-pie`, for example in a `dune-workspace` or an executable's `link_flags`.
+- **Linux (glibc):** set `LIBLLBUILD_STATIC_CXX_RUNTIME=true` when building to link libstdc++ and libgcc statically. This needs `libstdc++.a`, which some distributions package separately (`libstdc++-static` on Fedora).
+- **macOS:** only system libraries (libSystem and libc++) are linked dynamically.
+- **Windows:** libstdc++ and winpthread are linked statically, so only system DLLs are needed.
 
 ## Usage
 
