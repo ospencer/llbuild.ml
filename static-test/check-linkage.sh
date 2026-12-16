@@ -46,8 +46,12 @@ check_macos_libraries() {
 }
 
 check_windows_dlls() {
-  system_directory=$(cygpath -u "$SYSTEMROOT")/System32
-  dlls=$(objdump -p "$executable" | sed -n 's/^[[:space:]]*DLL Name: //p' | tr -d '\r')
+  system_directory=$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32
+  objdump=objdump
+  if ! command -v objdump >/dev/null 2>&1; then
+    objdump=x86_64-w64-mingw32-objdump
+  fi
+  dlls=$("$objdump" -p "$executable" | sed -n 's/^[[:space:]]*DLL Name: //p' | tr -d '\r')
   printf '%s\n' "$dlls"
   for dll in $dlls; do
     if [ ! -f "$system_directory/$dll" ]; then
