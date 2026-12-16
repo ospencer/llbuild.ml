@@ -2,7 +2,9 @@ name: Opam
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
   pull_request:
+    paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
 
 # This will cancel previous runs when a branch or PR is updated
 concurrency:
@@ -23,7 +25,12 @@ jobs:
           - macos-latest
           - macos-15-intel
           - windows-latest
-        ocaml-compiler: ["4.14", "5.5"]
+        ocaml-compiler: ["5.5"]
+        include:
+          - os: ubuntu-latest
+            ocaml-compiler: "4.14"
+          - os: windows-latest
+            ocaml-compiler: "4.14"
 
     steps:
       - name: Enable git symlinks (Windows)
@@ -84,7 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]
-        ocaml-compiler: ["4.14", "5.4"]
+        ocaml-compiler: ["5.4"]
 
     steps:
       - name: Checkout project

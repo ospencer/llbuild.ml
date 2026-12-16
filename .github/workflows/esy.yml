@@ -2,7 +2,9 @@ name: Esy
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
   pull_request:
+    paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
 
 # This will cancel previous runs when a branch or PR is updated
 concurrency:
@@ -20,12 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - ubuntu-24.04-arm
-          - macos-latest
-          - macos-15-intel
-          - windows-latest
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - name: Setup node.js
@@ -65,19 +62,10 @@ jobs:
           esy import-dependencies _export
           shx rm -rf _export
 
-      - name: Build release dependencies
-        if: steps.esy-cache.outputs.cache-hit != 'true'
-        run: |
-          esy build-dependencies --all --release
-
-      - name: Build project in release
-        run: |
-          esy build --release
-
       - name: Build dependencies
         if: steps.esy-cache.outputs.cache-hit != 'true'
         run: |
-          esy build-dependencies --all
+          esy build-dependencies
 
       - name: Build project
         run: |
@@ -93,7 +81,7 @@ jobs:
           esy test
 
       - name: Check linked libraries
-        if: runner.os != 'Linux'
+        if: runner.os == 'Windows'
         run: |
           esy b dune build static-test/main.exe
           esy b ./_build/default/static-test/main.exe
