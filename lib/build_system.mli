@@ -355,9 +355,9 @@ type delegate = {
 }
 
 val default_delegate : delegate
-(** A delegate that looks up no tools, ignores every notification, and
-    leaves every optional behavior to llbuild. Start from it with
-    "{ default_delegate with ... }". *)
+(** A delegate that looks up no tools, ignores every notification, and leaves
+    every optional behavior to llbuild. Start from it with
+    [{ default_delegate with ... }]. *)
 
 module Description : sig
   type t
