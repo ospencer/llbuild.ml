@@ -54,6 +54,9 @@ check_windows_dlls() {
   dlls=$("$objdump" -p "$executable" | sed -n 's/^[[:space:]]*DLL Name: //p' | tr -d '\r')
   printf '%s\n' "$dlls"
   for dll in $dlls; do
+    case $dll in
+      api-ms-win-* | ext-ms-win-*) continue ;;
+    esac
     if [ ! -f "$system_directory/$dll" ]; then
       fail "imports $dll, which is not part of Windows"
     fi
