@@ -71,7 +71,7 @@ copy_and_patch_sources() {
     mv "$source_directory/$patched_file.lf" "$source_directory/$patched_file"
   done
   for patch_file in patches/*.patch; do
-    patch -p1 -d "$source_directory" -i "$PWD/$patch_file"
+    patch -p1 -d "$source_directory" < "$patch_file"
   done
 }
 
