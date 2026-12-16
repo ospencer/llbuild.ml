@@ -1,7 +1,7 @@
 name: Opam
 on:
   push:
-    branches: [main]
+    branches: [main, oscar/update-llbuild]
     paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
   pull_request:
     paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
