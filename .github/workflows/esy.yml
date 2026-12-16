@@ -1,7 +1,7 @@
 name: Esy
 on:
   push:
-    branches: [main, oscar/update-llbuild]
+    branches: [main]
     paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
   pull_request:
     paths-ignore: ["**.md", "LICENSE", ".release-please-manifest.json", "release-please-config.json"]
